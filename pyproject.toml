@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "savepoint-check"
+description = "Before you restart a changed Flink SQL job from its savepoint: will the old state still fit? For Apache Flink."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dynamic = ["version"]
+keywords = ["flink", "flink-sql", "savepoint", "state", "streaming"]
+
+[project.scripts]
+savepoint-check = "savepoint_check.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "savepoint_check.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+savepoint_check = ["java/chk/*.java"]

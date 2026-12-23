@@ -1,0 +1,52 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flink: 1.20.6
+            sha512: 95928396b32936c334dd4f2d0edd5a180dde1568dc1a2936066bd83e8086ad92e2ba4c0a76be6c83cc48839e943d3119903a1ea0188a5449375d75f069e37eae
+          - flink: 2.2.2
+            sha512: 0479b38363ffa2d9ddc9077bd0c601f372ed358c4253a49f7d21caff870626947e7348a697058d6c31863c9469924667a2f4f3c212dd1ea708a49de2d507252c
+          - flink: 2.4.0
+            sha512: 19bb793f1bb8ffeabddd929701df693991242422a83ce08b62a521df504bb2252476594c0d14ec7c56e14d76b5a0ad694472c6536dd8d371ed11288e90f97c84
+    env:
+      FLINK_HOME: ${{ github.workspace }}/.flink/flink-${{ matrix.flink }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        id: flink
+        with:
+          path: .flink
+          key: flink-${{ matrix.flink }}
+      - name: Download Flink
+        if: steps.flink.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .flink
+          curl -fsSL --retry 3 -o flink.tgz "https://archive.apache.org/dist/flink/flink-${{ matrix.flink }}/flink-${{ matrix.flink }}-bin-scala_2.12.tgz"
+          echo "${{ matrix.sha512 }}  flink.tgz" | sha512sum -c -
+          tar -xzf flink.tgz -C .flink
+          rm flink.tgz
+      - run: pip install .
+      - run: python -m unittest discover -s tests -v
+      - name: Installed command
+        run: |
+          set +e
+          savepoint-check --old examples/sum-to-max/old.sql --new examples/sum-to-max/new.sql
+          test $? -eq 2
