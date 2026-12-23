@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
+    name: Flink ${{ matrix.flink }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -39,7 +40,10 @@ jobs:
         if: steps.flink.outputs.cache-hit != 'true'
         run: |
           mkdir -p .flink
-          curl -fsSL --retry 3 -o flink.tgz "https://archive.apache.org/dist/flink/flink-${{ matrix.flink }}/flink-${{ matrix.flink }}-bin-scala_2.12.tgz"
+          file="flink/flink-${{ matrix.flink }}/flink-${{ matrix.flink }}-bin-scala_2.12.tgz"
+          # The mirror is fast but only has current releases. The archive is slow and has all of them.
+          curl -fsSL --retry 3 -o flink.tgz "https://dlcdn.apache.org/$file" ||
+            curl -fsSL --retry 3 -o flink.tgz "https://archive.apache.org/dist/$file"
           echo "${{ matrix.sha512 }}  flink.tgz" | sha512sum -c -
           tar -xzf flink.tgz -C .flink
           rm flink.tgz
